@@ -1,0 +1,19 @@
+{
+  "name": "Spring Boot + PostgreSQL",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "workspace",
+  "workspaceFolder": "/workspace",
+  "shutdownAction": "stopCompose",
+  "forwardPorts": [8080, 5432],
+  "extensions": [
+    "vscjava.vscode-java-pack",
+    "pivotal.vscode-spring-boot",
+    "vscjava.vscode-maven",
+    "redhat.java"
+  ],
+  "settings": {
+    "terminal.integrated.shell.linux": "/bin/bash"
+  },
+  "postCreateCommand": "mvn -q -DskipTests package || true",
+  "remoteUser": "root"
+}
