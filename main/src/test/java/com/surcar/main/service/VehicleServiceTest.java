@@ -1,9 +1,11 @@
 package com.surcar.main.service;
 
 import com.surcar.main.dto.VehicleDTO;
+import com.surcar.main.entity.Traceability;
 import com.surcar.main.entity.Vehicle;
 import com.surcar.main.exception.ResourceNotFoundException;
 import com.surcar.main.exception.ValidationException;
+import com.surcar.main.repository.TraceabilityRepository;
 import com.surcar.main.repository.VehicleRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,6 +15,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
@@ -32,7 +35,7 @@ class VehicleServiceTest {
     private VehicleRepository vehicleRepository;
 
     @Mock
-    private TraceabilityService traceabilityService;
+    private TraceabilityRepository traceabilityRepository;
 
     @InjectMocks
     private VehicleService vehicleService;
@@ -79,6 +82,7 @@ class VehicleServiceTest {
         when(vehicleRepository.findByVin(anyString())).thenReturn(Optional.empty());
         when(vehicleRepository.findByPlate(anyString())).thenReturn(Optional.empty());
         when(vehicleRepository.save(any(Vehicle.class))).thenReturn(testVehicle);
+        when(traceabilityRepository.save(any(Traceability.class))).thenReturn(null);
 
         // Act
         VehicleDTO result = vehicleService.createVehicle(vehicleDTO);
@@ -92,6 +96,7 @@ class VehicleServiceTest {
         verify(vehicleRepository, times(1)).findByVin(anyString());
         verify(vehicleRepository, times(1)).findByPlate(anyString());
         verify(vehicleRepository, times(1)).save(any(Vehicle.class));
+        verify(traceabilityRepository, times(1)).save(any(Traceability.class));
     }
 
     @Test
@@ -170,6 +175,7 @@ class VehicleServiceTest {
                 .thenReturn(Optional.of(testVehicle));
         when(vehicleRepository.save(any(Vehicle.class)))
                 .thenReturn(testVehicle);
+        when(traceabilityRepository.save(any(Traceability.class))).thenReturn(null);
 
         // Act
         VehicleDTO result = vehicleService.updateVehicle(vehicleId, updateDTO);
@@ -178,6 +184,7 @@ class VehicleServiceTest {
         assertNotNull(result);
         verify(vehicleRepository, times(1)).findById(vehicleId);
         verify(vehicleRepository, times(1)).save(any(Vehicle.class));
+        verify(traceabilityRepository, times(1)).save(any(Traceability.class));
     }
 
     @Test
@@ -187,6 +194,7 @@ class VehicleServiceTest {
                 .thenReturn(Optional.of(testVehicle));
         when(vehicleRepository.save(any(Vehicle.class)))
                 .thenReturn(testVehicle);
+        when(traceabilityRepository.save(any(Traceability.class))).thenReturn(null);
 
         // Act
         vehicleService.deleteVehicle(vehicleId);
@@ -194,6 +202,7 @@ class VehicleServiceTest {
         // Assert
         verify(vehicleRepository, times(1)).findById(vehicleId);
         verify(vehicleRepository, times(1)).save(any(Vehicle.class));
+        verify(traceabilityRepository, times(1)).save(any(Traceability.class));
     }
 
     @Test
@@ -201,17 +210,18 @@ class VehicleServiceTest {
         // Arrange
         List<Vehicle> vehicles = List.of(testVehicle);
         Page<Vehicle> page = new PageImpl<>(vehicles);
-        when(vehicleRepository.findAllNotDeleted(any(Pageable.class)))
+        Pageable pageable = PageRequest.of(0, 10);
+        when(vehicleRepository.findAllNotDeleted(pageable))
                 .thenReturn(page);
 
         // Act
-        Page<VehicleDTO> result = vehicleService.getAllVehicles(any(Pageable.class));
+        Page<VehicleDTO> result = vehicleService.getAllVehicles(pageable);
 
         // Assert
         assertNotNull(result);
         assertEquals(1, result.getContent().size());
 
-        verify(vehicleRepository, times(1)).findAllNotDeleted(any(Pageable.class));
+        verify(vehicleRepository, times(1)).findAllNotDeleted(pageable);
     }
 
     @Test
@@ -219,16 +229,17 @@ class VehicleServiceTest {
         // Arrange
         List<Vehicle> vehicles = List.of(testVehicle);
         Page<Vehicle> page = new PageImpl<>(vehicles);
-        when(vehicleRepository.findByStatusAndNotDeleted(Vehicle.VehicleStatus.AVAILABLE, any(Pageable.class)))
+        Pageable pageable = PageRequest.of(0, 10);
+        when(vehicleRepository.findByStatusAndNotDeleted(Vehicle.VehicleStatus.AVAILABLE, pageable))
                 .thenReturn(page);
 
         // Act
-        Page<VehicleDTO> result = vehicleService.getVehiclesByStatus(Vehicle.VehicleStatus.AVAILABLE, any(Pageable.class));
+        Page<VehicleDTO> result = vehicleService.getVehiclesByStatus(Vehicle.VehicleStatus.AVAILABLE, pageable);
 
         // Assert
         assertNotNull(result);
         assertEquals(1, result.getContent().size());
 
-        verify(vehicleRepository, times(1)).findByStatusAndNotDeleted(any(), any(Pageable.class));
+        verify(vehicleRepository, times(1)).findByStatusAndNotDeleted(Vehicle.VehicleStatus.AVAILABLE, pageable);
     }
 }

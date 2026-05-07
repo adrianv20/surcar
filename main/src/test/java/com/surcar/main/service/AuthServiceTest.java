@@ -97,7 +97,7 @@ class AuthServiceTest {
         Authentication authentication = mock(Authentication.class);
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
                 .thenReturn(authentication);
-        when(userRepository.findByEmailAndDeletedFalse("test@example.com"))
+        when(userRepository.findByEmailAndDeletedFalse(anyString()))
                 .thenReturn(Optional.empty());
 
         // Act & Assert
@@ -105,7 +105,7 @@ class AuthServiceTest {
 
         verify(authenticationManager, times(1)).authenticate(any(UsernamePasswordAuthenticationToken.class));
         verify(userRepository, times(1)).findByEmailAndDeletedFalse(anyString());
-        verify(tokenProvider, never()).generateToken(any(Authentication.class));
+        verify(tokenProvider, never()).generateToken(anyString());
     }
 
     @Test

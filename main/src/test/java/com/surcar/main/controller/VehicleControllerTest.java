@@ -10,7 +10,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -78,7 +78,8 @@ class VehicleControllerTest {
                 .thenReturn(page);
 
         // Act
-        ResponseEntity<Page<VehicleDTO>> response = vehicleController.getAllVehicles(0, 10, "createdAt", null);
+        ResponseEntity<Page<VehicleDTO>> response = vehicleController.getAllVehicles(0, 10, "createdAt",
+                Sort.Direction.ASC);
 
         // Assert
         assertNotNull(response);

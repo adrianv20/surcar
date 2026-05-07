@@ -2,7 +2,6 @@ package com.surcar.main.dto;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -110,7 +109,7 @@ class DTOValidationTest {
         // Arrange
         UserRegistrationRequest request = UserRegistrationRequest.builder()
                 .email("test@example.com")
-                .password("NoSpecialChar123")  // Missing special character
+                .password("NoSpecialChar123") // Missing special character
                 .fullName("Test User")
                 .phone("+1234567890")
                 .role(com.surcar.main.entity.User.UserRole.SELLER)
@@ -154,7 +153,7 @@ class DTOValidationTest {
                 .brand("Toyota")
                 .model("Camry")
                 .year(2022)
-                .vin("short")  // VIN must be exactly 17 characters
+                .vin("short") // VIN must be exactly 17 characters
                 .plate("ABC1234")
                 .price(BigDecimal.valueOf(25000))
                 .color("Silver")
@@ -247,7 +246,7 @@ class DTOValidationTest {
                 .phone("+1234567890")
                 .address("123 Main St")
                 .city("New York")
-                .zipCode("ABC")  // Must be 5-10 digits
+                .zipCode("ABC") // Must be 5-10 digits
                 .build();
 
         // Act
@@ -263,7 +262,7 @@ class DTOValidationTest {
     void testClientDTOValidation_ShortName() {
         // Arrange
         ClientDTO client = ClientDTO.builder()
-                .fullName("Jo")  // Must be at least 3 characters
+                .fullName("Jo") // Must be at least 3 characters
                 .dni("12345678")
                 .email("john@example.com")
                 .phone("+1234567890")
