@@ -18,60 +18,60 @@ import org.springframework.transaction.annotation.Transactional;
 @AllArgsConstructor
 public class AuthService {
 
-    private final AuthenticationManager authenticationManager;
-    private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
-    private final JwtTokenProvider tokenProvider;
+        private final AuthenticationManager authenticationManager;
+        private final UserRepository userRepository;
+        private final PasswordEncoder passwordEncoder;
+        private final JwtTokenProvider tokenProvider;
 
-    @Transactional
-    public AuthResponse login(AuthRequest authRequest) {
-        var authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        authRequest.getEmail(),
-                        authRequest.getPassword()));
+        @Transactional
+        public AuthResponse login(AuthRequest authRequest) {
+                var authentication = authenticationManager.authenticate(
+                                new UsernamePasswordAuthenticationToken(
+                                                authRequest.getEmail(),
+                                                authRequest.getPassword()));
 
-        String token = tokenProvider.generateToken(authentication);
-        var user = userRepository.findByEmailAndDeletedFalse(authRequest.getEmail())
-                .orElseThrow(() -> new ValidationException("User not found"));
+                String token = tokenProvider.generateToken(authentication);
+                var user = userRepository.findByEmailAndDeletedFalse(authRequest.getEmail())
+                                .orElseThrow(() -> new ValidationException("User not found"));
 
-        return AuthResponse.builder()
-                .token(token)
-                .type("Bearer")
-                .email(user.getEmail())
-                .fullName(user.getFullName())
-                .role(user.getRole().name())
-                .build();
-    }
-
-    @Transactional
-    public AuthResponse register(UserRegistrationRequest registrationRequest) {
-        // Validate if user already exists
-        if (userRepository.findByEmail(registrationRequest.getEmail()).isPresent()) {
-            throw new ValidationException("Email already registered");
+                return AuthResponse.builder()
+                                .token(token)
+                                .type("Bearer")
+                                .email(user.getEmail())
+                                .fullName(user.getFullName())
+                                .role(user.getRole().name())
+                                .build();
         }
 
-        // Create new user
-        User newUser = User.builder()
-                .email(registrationRequest.getEmail())
-                .password(passwordEncoder.encode(registrationRequest.getPassword()))
-                .fullName(registrationRequest.getFullName())
-                .phone(registrationRequest.getPhone())
-                .role(registrationRequest.getRole())
-                .build();
-        newUser.setActive(true);
-        newUser.setDeleted(false);
+        @Transactional
+        public AuthResponse register(UserRegistrationRequest registrationRequest) {
+                // Validate if user already exists
+                if (userRepository.findByEmail(registrationRequest.getEmail()).isPresent()) {
+                        throw new ValidationException("Email already registered");
+                }
 
-        userRepository.save(newUser);
+                // Create new user
+                User newUser = User.builder()
+                                .email(registrationRequest.getEmail())
+                                .password(passwordEncoder.encode(registrationRequest.getPassword()))
+                                .fullName(registrationRequest.getFullName())
+                                .phone(registrationRequest.getPhone())
+                                .role(registrationRequest.getRole())
+                                .build();
+                newUser.setActive(true);
+                newUser.setDeleted(false);
 
-        // Generate token for new user
-        String token = tokenProvider.generateToken(newUser.getEmail());
+                userRepository.save(newUser);
 
-        return AuthResponse.builder()
-                .token(token)
-                .type("Bearer")
-                .email(newUser.getEmail())
-                .fullName(newUser.getFullName())
-                .role(newUser.getRole().name())
-                .build();
-    }
+                // Generate token for new user
+                String token = tokenProvider.generateToken(newUser.getEmail());
+
+                return AuthResponse.builder()
+                                .token(token)
+                                .type("Bearer")
+                                .email(newUser.getEmail())
+                                .fullName(newUser.getFullName())
+                                .role(newUser.getRole().name())
+                                .build();
+        }
 }

@@ -52,17 +52,17 @@ public class SecurityConfig {
                 .sessionManagement(sessionManagement -> sessionManagement
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers("/api/health/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/vehicles/**").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/api/vehicles/**").hasRole("SELLER")
-                        .requestMatchers(HttpMethod.PUT, "/api/vehicles/**").hasRole("MANAGER")
-                        .requestMatchers(HttpMethod.DELETE, "/api/vehicles/**").hasRole("ADMIN")
-                        .requestMatchers("/api/clients/**").authenticated()
-                        .requestMatchers("/api/sales/**").authenticated()
-                        .requestMatchers("/api/reservations/**").authenticated()
-                        .requestMatchers("/api/traceability/**").authenticated()
-                        .requestMatchers("/api/dashboard/**").hasRole("MANAGER")
+                        .requestMatchers("/auth/**").permitAll()
+                        .requestMatchers("/health/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/vehicles/**").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/vehicles/**").hasAnyRole("SELLER", "ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/vehicles/**").hasAnyRole("MANAGER", "ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/vehicles/**").hasRole("ADMIN")
+                        .requestMatchers("/clients/**").authenticated()
+                        .requestMatchers("/sales/**").authenticated()
+                        .requestMatchers("/reservations/**").authenticated()
+                        .requestMatchers("/traceability/**").authenticated()
+                        .requestMatchers("/dashboard/**").hasAnyRole("MANAGER", "ADMIN")
                         .anyRequest().authenticated());
 
         http.addFilterBefore(jwtAuthenticationFilter(), UsernamePasswordAuthenticationFilter.class);
