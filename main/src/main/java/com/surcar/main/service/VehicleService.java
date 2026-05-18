@@ -44,6 +44,14 @@ public class VehicleService {
                 .kilometers(vehicleDTO.getKilometers())
                 .description(vehicleDTO.getDescription())
                 .status(Vehicle.VehicleStatus.AVAILABLE)
+                .engine(vehicleDTO.getEngine())
+                .version(vehicleDTO.getVersion())
+                .transmission(vehicleDTO.getTransmission())
+                .sheetTechnicalData(vehicleDTO.getSheetTechnicalData())
+                .condition(vehicleDTO.getCondition())
+                .imageUrl(vehicleDTO.getImageUrl())
+                .thumbnailUrl(vehicleDTO.getThumbnailUrl())
+                .videoUrl(vehicleDTO.getVideoUrl())
                 .build();
         vehicle.setDeleted(false);
 
@@ -108,6 +116,14 @@ public class VehicleService {
         vehicle.setColor(vehicleDTO.getColor());
         vehicle.setKilometers(vehicleDTO.getKilometers());
         vehicle.setDescription(vehicleDTO.getDescription());
+        vehicle.setEngine(vehicleDTO.getEngine());
+        vehicle.setVersion(vehicleDTO.getVersion());
+        vehicle.setTransmission(vehicleDTO.getTransmission());
+        vehicle.setSheetTechnicalData(vehicleDTO.getSheetTechnicalData());
+        vehicle.setCondition(vehicleDTO.getCondition());
+        vehicle.setImageUrl(vehicleDTO.getImageUrl());
+        vehicle.setThumbnailUrl(vehicleDTO.getThumbnailUrl());
+        vehicle.setVideoUrl(vehicleDTO.getVideoUrl());
 
         Vehicle updatedVehicle = vehicleRepository.save(vehicle);
 
@@ -166,6 +182,14 @@ public class VehicleService {
                 .kilometers(vehicle.getKilometers())
                 .description(vehicle.getDescription())
                 .status(vehicle.getStatus())
+                .engine(vehicle.getEngine())
+                .version(vehicle.getVersion())
+                .transmission(vehicle.getTransmission())
+                .sheetTechnicalData(vehicle.getSheetTechnicalData())
+                .condition(vehicle.getCondition())
+                .imageUrl(vehicle.getImageUrl())
+                .thumbnailUrl(vehicle.getThumbnailUrl())
+                .videoUrl(vehicle.getVideoUrl())
                 .createdAt(vehicle.getCreatedAt())
                 .updatedAt(vehicle.getUpdatedAt())
                 .build();

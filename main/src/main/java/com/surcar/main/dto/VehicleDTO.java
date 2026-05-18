@@ -56,6 +56,23 @@ public class VehicleDTO {
 
     private Vehicle.VehicleStatus status;
 
+    private String imageUrl;
+
+    private String thumbnailUrl;
+
+    private String videoUrl;
+
+    @NotNull(message = "Engine is required")
+    private String engine;
+    @NotNull(message = "Version is required")
+    private String version;
+    @NotNull(message = "Transmission is required")
+    private String transmission;
+    @NotNull(message = "Technical Data is required")
+    private String sheetTechnicalData;
+
+    private Vehicle.VehicleCondition condition;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

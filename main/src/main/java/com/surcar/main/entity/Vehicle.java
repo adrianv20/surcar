@@ -55,6 +55,36 @@ public class Vehicle extends BaseEntity {
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "image_url")
+    private String imageUrl;
+
+    @Column(name = "thumbnail_url")
+    private String thumbnailUrl;
+
+    @Column(name = "video_url")
+    private String videoUrl;
+
+    @Column(name = "engine")
+    private String engine;
+
+    @Column(name = "version")
+    private String version;
+
+    @Column(name = "sheet_technical_data")
+    private String sheetTechnicalData;
+
+    @Column(name = "transmission")
+    private String transmission;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "condition", nullable = false)
+    @Builder.Default
+    private VehicleCondition condition = VehicleCondition.NEW;
+
+    public enum VehicleCondition {
+        NEW, SEMINEW, USED
+    }
+
     public enum VehicleStatus {
         AVAILABLE, RESERVED, SOLD
     }
