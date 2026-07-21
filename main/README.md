@@ -1,423 +1,381 @@
-# AutoTrace Pro - Backend API Documentation
+# 🚀 AutoTrace Pro - API Backend (Documentación)
 
-## 🚀 Project Overview
+Bienvenido a la documentación oficial del backend de **AutoTrace Pro** / **Surcar**, un sistema premium de grado de producción diseñado para la gestión integral y trazabilidad de ventas de vehículos en concesionarios.
 
-AutoTrace Pro is a production-ready backend system for vehicle sales and traceability management. It's designed for car dealerships to manage inventory, clients, reservations, sales, and maintain complete audit trails of all vehicle events.
+Esta API REST está construida con **Java 17** y **Spring Boot 4.0.6**, siguiendo las mejores prácticas de desarrollo de software, seguridad basada en tokens (JWT) y arquitectura limpia.
 
-## 🏗️ Architecture
+---
 
-The project follows a clean layered architecture:
+## 🏗️ Arquitectura del Sistema
+
+El proyecto sigue una arquitectura en capas limpia, lo que facilita la mantenibilidad, escalabilidad y pruebas unitarias/de integración:
 
 ```
 src/main/java/com/surcar/main/
-├── entity/           # JPA entities (domain models)
-├── dto/              # Data Transfer Objects (request/response)
-├── controller/       # REST controllers (HTTP layer)
-├── service/          # Business logic layer
-├── repository/       # Data access layer (JPA repositories)
-├── security/         # JWT authentication & authorization
-├── config/           # Application configurations
-└── exception/        # Custom exceptions & global error handling
+├── config/           # Configuraciones generales (Security, Cors, Cloudinary, etc.)
+├── controller/       # Controladores REST (Mapeo de rutas HTTP)
+├── dto/              # Objetos de Transferencia de Datos (Request/Response validation)
+├── entity/           # Entidades JPA (Mapeo relacional de base de datos)
+├── exception/        # Manejador global de excepciones y respuestas de error
+├── repository/       # Interfaces de acceso a base de datos (Spring Data JPA)
+├── security/         # Filtros y utilidades para JWT, Autenticación y Autorización
+└── service/          # Capa de lógica de negocio y servicios
 ```
 
-## 🔐 Security
+---
 
-- **JWT Authentication**: Stateless token-based authentication
-- **Role-Based Access Control**: ADMIN, SELLER, MANAGER roles
-- **Password Encryption**: BCrypt hashing for secure password storage
-- **Protected Endpoints**: All endpoints except `/auth/**` require authentication
+## 🛠️ Tecnologías y Dependencias Core
 
-## 🗄️ Database Schema
+El backend aprovecha un ecosistema moderno de herramientas de Java:
 
-### Core Entities
+| Tecnología / Librería | Versión | Propósito / Descripción |
+| :--- | :--- | :--- |
+| **Java** | `17` | Versión LTS de Java utilizada para compatibilidad y rendimiento. |
+| **Spring Boot** | `4.0.6` | Framework principal para desarrollo de microservicios y APIs REST. |
+| **Spring Security** | `4.0.6` | Módulo de seguridad para autenticación y control de accesos por roles. |
+| **JSON Web Tokens (JWT)** | `0.12.3` | Implementación de `jjwt` para seguridad stateless y autenticación por tokens. |
+| **PostgreSQL** | `15+` | Base de datos relacional para el almacenamiento persistente de datos. |
+| **Cloudinary** | `1.38.0` | Integración para almacenamiento y optimización de imágenes en la nube. |
+| **Lombok** | — | Reducción de código repetitivo (Boilerplate) mediante anotaciones. |
+| **Jakarta Validation** | — | Validación robusta de datos de entrada en controladores y DTOs. |
 
-**users**
-- Manages system users with roles (ADMIN, SELLER, MANAGER)
-- Password encrypted with BCrypt
+---
 
-**vehicles**
-- Vehicle inventory with status (AVAILABLE, RESERVED, SOLD)
-- Unique VIN and plate constraints
-- Price and kilometers tracking
+## 🔐 Seguridad y Autorización (RBAC)
 
-**clients**
-- Customer information with unique DNI and email
-- Contact information and address details
+La API cuenta con un esquema de seguridad **Stateless** implementado con JWT.
 
-**reservations**
-- Vehicle reservations with expiration dates
-- Tracks reservation status and payment amounts
+### Roles del Sistema
+*   **`ROLE_ADMIN`**: Acceso completo al sistema, incluyendo operaciones destructivas (soft delete) de registros del sistema.
+*   **`ROLE_MANAGER`**: Capacidad para actualizar información comercial, modificar inventarios y ver reportes generales.
+*   **`ROLE_SELLER`**: Capacidad para registrar vehículos, clientes, crear reservas y registrar ventas.
 
-**sales**
-- Complete sales transactions
-- Links vehicle, client, seller, and payment method
+> [!NOTE]
+> Todos los endpoints bajo la ruta `/api/**` requieren que el encabezado `Authorization: Bearer <TOKEN>` esté presente y sea válido, excepto los endpoints públicos de `/api/auth/**` y `/api/health`.
 
-**traceability**
-- Audit log of all vehicle events
-- Tracks status changes, sales, reservations, and custom events
+---
 
-## 🔄 Business Logic
+## 🗄️ Esquema de Base de Datos y Entidades
 
-### Vehicle Lifecycle
+El modelo relacional está diseñado para asegurar la consistencia del negocio mediante restricciones y preservación de datos histórica:
 
-1. **Creation**: Vehicle created → AVAILABLE status + Traceability event
-2. **Reservation**: Reserve → RESERVED status + Traceability event
-3. **Cancellation**: Cancel reservation → AVAILABLE status + Traceability event
-4. **Sale**: Sell → SOLD status + Traceability event
+```mermaid
+erDiagram
+    USERS ||--o{ SALES : "registra"
+    CLIENTS ||--o{ RESERVATIONS : "realiza"
+    CLIENTS ||--o{ SALES : "compra"
+    VEHICLES ||--o{ RESERVATIONS : "tiene"
+    VEHICLES ||--o{ SALES : "se vende en"
+    VEHICLES ||--o{ TRACEABILITY : "registra historial"
+    
+    USERS {
+        UUID id PK
+        String email UK
+        String password
+        String fullName
+        String phone
+        String role
+        Boolean deleted
+    }
+    
+    VEHICLES {
+        UUID id PK
+        String brand
+        String model
+        Integer year
+        String vin UK
+        String plate UK
+        BigDecimal price
+        String color
+        Integer kilometers
+        String status "AVAILABLE | RESERVED | SOLD"
+        Boolean deleted
+    }
 
-### Constraints
+    CLIENTS {
+        UUID id PK
+        String fullName
+        String dni UK
+        String email UK
+        String phone
+        String address
+        String city
+        String zipCode
+        Boolean deleted
+    }
 
-- Cannot reserve a SOLD vehicle
-- Cannot sell a SOLD vehicle
-- Soft delete for all entities (data preservation)
-- Automatic timestamps (createdAt, updatedAt)
+    RESERVATIONS {
+        UUID id PK
+        UUID vehicleId FK
+        UUID clientId FK
+        LocalDateTime expirationDate
+        BigDecimal amount
+        String notes
+        String status "ACTIVE | CANCELLED | EXPIRED"
+        Boolean deleted
+    }
 
-## 📚 API Endpoints
+    SALES {
+        UUID id PK
+        UUID vehicleId FK
+        UUID clientId FK
+        UUID sellerId FK
+        BigDecimal amount
+        String paymentMethod "CASH | BANK_TRANSFER | FINANCING | CARD"
+        String notes
+        LocalDateTime saleDate
+    }
 
-### Authentication
-- `POST /api/auth/login` - User login
-- `POST /api/auth/register` - User registration
+    TRACEABILITY {
+        UUID id PK
+        UUID vehicleId FK
+        String eventType "CREATED | RESERVED | RESERVATION_CANCELLED | SOLD | UPDATED"
+        String description
+        LocalDateTime eventDate
+    }
+```
 
-### Vehicles
-- `GET /api/vehicles` - List all vehicles (paginated)
-- `GET /api/vehicles/{id}` - Get vehicle details
-- `POST /api/vehicles` - Create vehicle (SELLER+)
-- `PUT /api/vehicles/{id}` - Update vehicle (MANAGER+)
-- `DELETE /api/vehicles/{id}` - Delete vehicle (ADMIN)
-- `GET /api/vehicles/status/{status}` - Filter by status
+---
 
-### Clients
-- `GET /api/clients` - List all clients (paginated)
-- `GET /api/clients/{id}` - Get client details
-- `POST /api/clients` - Create client (SELLER+)
-- `PUT /api/clients/{id}` - Update client (MANAGER+)
-- `DELETE /api/clients/{id}` - Delete client (ADMIN)
+## 🔄 Ciclo de Vida del Vehículo y Reglas de Negocio
 
-### Reservations
-- `GET /api/reservations` - List all reservations (paginated)
-- `GET /api/reservations/{id}` - Get reservation details
-- `GET /api/reservations/client/{clientId}` - Get client's reservations
-- `POST /api/reservations` - Create reservation (SELLER+)
-- `DELETE /api/reservations/{id}/cancel` - Cancel reservation (SELLER+)
+El flujo de estados de los vehículos está controlado estrictamente por la lógica de servicios:
 
-### Sales
-- `GET /api/sales` - List all sales (paginated)
-- `GET /api/sales/{id}` - Get sale details
-- `GET /api/sales/vehicle/{vehicleId}` - Get sales by vehicle
-- `GET /api/sales/seller/{sellerId}` - Get sales by seller
-- `POST /api/sales` - Create sale (SELLER+)
+```mermaid
+stateDiagram-v2
+    [*] --> AVAILABLE : Creado en Sistema (Genera Trazabilidad CREATED)
+    AVAILABLE --> RESERVED : Crear Reserva (Genera Trazabilidad RESERVED)
+    RESERVED --> AVAILABLE : Expiración / Cancelación (Genera Trazabilidad RESERVATION_CANCELLED)
+    AVAILABLE --> SOLD : Registrar Venta (Genera Trazabilidad SOLD)
+    RESERVED --> SOLD : Confirmar Venta (Genera Trazabilidad SOLD)
+    SOLD --> [*] : Vehículo Entregado (Historial Completo Guardado)
+```
 
-### Traceability
-- `GET /api/traceability/vehicle/{vehicleId}` - Get vehicle history
-- `GET /api/traceability/vehicle/{vehicleId}/paginated` - Paginated history
-- `GET /api/traceability/{id}` - Get traceability event
+### Reglas Críticas
+1.  **Venta Única**: No se puede registrar la venta de un vehículo que ya tiene el estado `SOLD`.
+2.  **Reserva Exclusiva**: No se puede reservar un vehículo que ya esté `RESERVED` o `SOLD`.
+3.  **Preservación de Datos (Soft Delete)**: Las entidades `User`, `Vehicle` y `Client` no se eliminan físicamente de la base de datos para no corromper el historial de ventas. En su lugar, se actualiza el atributo `deleted = true`.
+4.  **Trazabilidad Inmutable**: Cada cambio de estado genera un registro en la tabla `traceability` con marcas de tiempo en formato UTC.
 
-### Health
-- `GET /api/health` - API health check (public)
+---
 
-## 📋 Example API Requests
+## 📚 Endpoints de la API
 
-### 1. User Registration
+### Autenticación y Cuentas
+| Método | Endpoint | Descripción | Rol Mínimo |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/auth/register` | Registro de nuevo usuario (Vendedor/Manager) | Público |
+| `POST` | `/api/auth/login` | Inicio de sesión, devuelve token JWT | Público |
+
+### Vehículos (Inventario)
+| Método | Endpoint | Descripción | Rol Mínimo |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/vehicles` | Listar vehículos con paginación y ordenamiento | `SELLER` |
+| `GET` | `/api/vehicles/{id}` | Obtener detalles de un vehículo | `SELLER` |
+| `POST` | `/api/vehicles` | Registrar nuevo vehículo al inventario | `SELLER` |
+| `PUT` | `/api/vehicles/{id}` | Actualizar datos de un vehículo | `MANAGER` |
+| `DELETE` | `/api/vehicles/{id}` | Borrado lógico de un vehículo | `ADMIN` |
+| `GET` | `/api/vehicles/status/{status}`| Filtrar vehículos por su estado actual | `SELLER` |
+
+### Clientes
+| Método | Endpoint | Descripción | Rol Mínimo |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/clients` | Obtener listado paginado de clientes | `SELLER` |
+| `GET` | `/api/clients/{id}` | Detalles de un cliente específico | `SELLER` |
+| `POST` | `/api/clients` | Registrar un nuevo cliente | `SELLER` |
+| `PUT` | `/api/clients/{id}` | Actualizar información del cliente | `MANAGER` |
+| `DELETE` | `/api/clients/{id}` | Borrado lógico de un cliente | `ADMIN` |
+
+### Reservas
+| Método | Endpoint | Descripción | Rol Mínimo |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/reservations` | Listar todas las reservas realizadas | `SELLER` |
+| `GET` | `/api/reservations/{id}` | Obtener detalle de una reserva | `SELLER` |
+| `GET` | `/api/reservations/client/{clientId}` | Historial de reservas de un cliente | `SELLER` |
+| `POST` | `/api/reservations` | Crear una reserva de vehículo (Estado -> `RESERVED`) | `SELLER` |
+| `DELETE` | `/api/reservations/{id}/cancel` | Cancelar una reserva activa (Estado -> `AVAILABLE`) | `SELLER` |
+
+### Ventas
+| Método | Endpoint | Descripción | Rol Mínimo |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/sales` | Listado paginado de transacciones de venta | `SELLER` |
+| `GET` | `/api/sales/{id}` | Obtener detalles de una transacción de venta | `SELLER` |
+| `GET` | `/api/sales/vehicle/{vehicleId}` | Obtener la venta asociada a un vehículo | `SELLER` |
+| `GET` | `/api/sales/seller/{sellerId}` | Listar ventas concretadas por un vendedor | `SELLER` |
+| `POST` | `/api/sales` | Registrar una venta (Estado -> `SOLD`) | `SELLER` |
+
+### Trazabilidad y Auditoría
+| Método | Endpoint | Descripción | Rol Mínimo |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/traceability/vehicle/{vehicleId}` | Historial completo de eventos de un vehículo | `SELLER` |
+| `GET` | `/api/traceability/{id}` | Detalles de un evento de auditoría específico | `SELLER` |
+
+---
+
+## 📋 Ejemplos de Peticiones y Respuestas
+
+### 1. Registro de Usuario (`POST /api/auth/register`)
+**Cuerpo de la Petición:**
 ```json
-POST /api/auth/register
-Content-Type: application/json
-
 {
-  "email": "seller@autotrace.com",
-  "password": "SecurePass123!@",
-  "fullName": "John Seller",
-  "phone": "+1234567890",
+  "email": "carlos.vendedor@autotrace.com",
+  "password": "MiPasswordSeguro123!",
+  "fullName": "Carlos Mendoza",
+  "phone": "+34600123456",
   "role": "SELLER"
 }
 ```
 
-**Response:**
+**Respuesta Exitosa (200 OK):**
 ```json
 {
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjYXJsb3MudmVuZGVkb3J...",
   "type": "Bearer",
-  "email": "seller@autotrace.com",
-  "fullName": "John Seller",
+  "email": "carlos.vendedor@autotrace.com",
+  "fullName": "Carlos Mendoza",
   "role": "SELLER"
 }
 ```
 
-### 2. User Login
-```json
-POST /api/auth/login
-Content-Type: application/json
+### 2. Registrar Vehículo (`POST /api/vehicles`)
+**Headers:**
+`Authorization: Bearer {token}`
 
+**Cuerpo de la Petición:**
+```json
 {
-  "email": "seller@autotrace.com",
-  "password": "SecurePass123!@"
+  "brand": "Audi",
+  "model": "A4 Avant",
+  "year": 2022,
+  "vin": "WAUZZZ8W3NA123456",
+  "plate": "1234-LMX",
+  "price": 38500.00,
+  "color": "Gris Daytona",
+  "kilometers": 45000,
+  "description": "Audi A4 familiar en excelente estado con techo panorámico y faros Matrix LED."
 }
 ```
 
-### 3. Create Vehicle
-```json
-POST /api/vehicles
-Authorization: Bearer {token}
-Content-Type: application/json
-
-{
-  "brand": "Toyota",
-  "model": "Camry",
-  "year": 2023,
-  "vin": "12345678901234567",
-  "plate": "ABC-1234",
-  "price": 25000.00,
-  "color": "Silver",
-  "kilometers": 15000,
-  "description": "Used Toyota Camry in excellent condition"
-}
-```
-
-**Response:**
+**Respuesta Exitosa (201 Created):**
 ```json
 {
   "id": "550e8400-e29b-41d4-a716-446655440000",
-  "brand": "Toyota",
-  "model": "Camry",
-  "year": 2023,
-  "vin": "12345678901234567",
-  "plate": "ABC-1234",
-  "price": 25000.00,
-  "color": "Silver",
-  "kilometers": 15000,
+  "brand": "Audi",
+  "model": "A4 Avant",
+  "year": 2022,
+  "vin": "WAUZZZ8W3NA123456",
+  "plate": "1234-LMX",
+  "price": 38500.00,
+  "color": "Gris Daytona",
+  "kilometers": 45000,
   "status": "AVAILABLE",
-  "createdAt": "2024-01-15T10:30:00",
-  "updatedAt": "2024-01-15T10:30:00"
+  "createdAt": "2026-07-20T22:00:15",
+  "updatedAt": "2026-07-20T22:00:15"
 }
 ```
 
-### 4. Create Client
+### 3. Registrar una Venta (`POST /api/sales`)
+**Cuerpo de la Petición:**
 ```json
-POST /api/clients
-Authorization: Bearer {token}
-Content-Type: application/json
-
-{
-  "fullName": "Jane Doe",
-  "dni": "12345678",
-  "email": "jane.doe@example.com",
-  "phone": "+1234567890",
-  "address": "123 Main St",
-  "city": "New York",
-  "zipCode": "10001"
-}
-```
-
-### 5. Create Reservation
-```json
-POST /api/reservations
-Authorization: Bearer {token}
-Content-Type: application/json
-
-{
-  "vehicleId": "550e8400-e29b-41d4-a716-446655440000",
-  "clientId": "660e8400-e29b-41d4-a716-446655440001",
-  "expirationDate": "2024-02-15T23:59:59",
-  "amount": 5000.00,
-  "notes": "Customer interested in financing"
-}
-```
-
-### 6. Create Sale
-```json
-POST /api/sales
-Authorization: Bearer {token}
-Content-Type: application/json
-
 {
   "vehicleId": "550e8400-e29b-41d4-a716-446655440000",
   "clientId": "660e8400-e29b-41d4-a716-446655440001",
   "sellerId": "770e8400-e29b-41d4-a716-446655440002",
-  "amount": 25000.00,
+  "amount": 38500.00,
   "paymentMethod": "BANK_TRANSFER",
-  "notes": "Sold with warranty"
+  "notes": "Venta cerrada con 1 año de garantía premium incluida."
 }
 ```
-
-### 7. Get Vehicle Traceability
-```
-GET /api/traceability/vehicle/550e8400-e29b-41d4-a716-446655440000
-Authorization: Bearer {token}
-```
-
-**Response:**
-```json
-[
-  {
-    "id": "880e8400-e29b-41d4-a716-446655440003",
-    "vehicleId": "550e8400-e29b-41d4-a716-446655440000",
-    "eventType": "CREATED",
-    "description": "Vehicle created",
-    "eventDate": "2024-01-15T10:30:00",
-    "createdAt": "2024-01-15T10:30:00"
-  },
-  {
-    "id": "880e8400-e29b-41d4-a716-446655440004",
-    "vehicleId": "550e8400-e29b-41d4-a716-446655440000",
-    "eventType": "RESERVED",
-    "description": "Vehicle reserved by client: Jane Doe",
-    "eventDate": "2024-01-15T11:15:00",
-    "createdAt": "2024-01-15T11:15:00"
-  },
-  {
-    "id": "880e8400-e29b-41d4-a716-446655440005",
-    "vehicleId": "550e8400-e29b-41d4-a716-446655440000",
-    "eventType": "SOLD",
-    "description": "Vehicle sold to: Jane Doe | Payment method: BANK_TRANSFER",
-    "eventDate": "2024-01-15T12:00:00",
-    "createdAt": "2024-01-15T12:00:00"
-  }
-]
-```
-
-### 8. List Vehicles with Pagination
-```
-GET /api/vehicles?page=0&size=10&sortBy=createdAt&direction=DESC
-Authorization: Bearer {token}
-```
-
-**Response:**
-```json
-{
-  "content": [
-    {
-      "id": "550e8400-e29b-41d4-a716-446655440000",
-      "brand": "Toyota",
-      "model": "Camry",
-      "year": 2023,
-      "vin": "12345678901234567",
-      "plate": "ABC-1234",
-      "price": 25000.00,
-      "status": "SOLD",
-      "createdAt": "2024-01-15T10:30:00",
-      "updatedAt": "2024-01-15T12:00:00"
-    }
-  ],
-  "totalElements": 1,
-  "totalPages": 1,
-  "numberOfElements": 1,
-  "size": 10,
-  "number": 0,
-  "first": true,
-  "last": true
-}
-```
-
-## ✅ Input Validation
-
-All endpoints validate input using Jakarta Validation annotations:
-
-- **Email**: Must be valid email format
-- **Phone**: Valid phone format (+country-code format)
-- **VIN**: Exactly 17 characters
-- **DNI**: 7-15 characters
-- **Price/Amount**: Must be greater than 0
-- **Dates**: Future dates required for expirations
-
-## 🛡️ Error Handling
-
-Global exception handler returns consistent error responses:
-
-```json
-{
-  "timestamp": "2024-01-15T10:30:00",
-  "status": 400,
-  "error": "Validation Error",
-  "message": "Invalid input parameters",
-  "path": "/api/vehicles",
-  "validationErrors": {
-    "brand": "Brand is required",
-    "vin": "VIN must be 17 characters"
-  }
-}
-```
-
-## 🚀 Getting Started
-
-### Prerequisites
-- Java 21+
-- PostgreSQL 15+
-- Docker & Docker Compose (optional)
-
-### Database Setup
-The application uses PostgreSQL running in Docker:
-
-```yaml
-db:
-  image: postgres:15
-  environment:
-    POSTGRES_USER: devuser
-    POSTGRES_PASSWORD: devpass
-    POSTGRES_DB: devdb
-  ports:
-    - "5432:5432"
-```
-
-### Configuration
-Update `application.properties`:
-```properties
-spring.datasource.url=jdbc:postgresql://db:5432/devdb
-spring.datasource.username=devuser
-spring.datasource.password=devpass
-spring.jpa.hibernate.ddl-auto=update
-jwt.secret=your-secret-key
-jwt.expiration=86400000
-```
-
-### Running the Application
-```bash
-# Build
-./gradlew build
-
-# Run
-./gradlew bootRun
-
-# Server starts on http://localhost:8080/api
-```
-
-## 📦 Dependencies
-
-Core:
-- Spring Boot 4.0.6
-- Spring Data JPA
-- Spring Security
-- Spring Web
-
-Database:
-- PostgreSQL
-- Hibernate
-
-Authentication:
-- JWT (io.jsonwebtoken)
-- BCrypt
-
-Utilities:
-- Lombok
-- Jakarta Validation
-
-## 🔗 API Base URL
-
-```
-http://localhost:8080/api
-```
-
-## 📝 Notes
-
-- All timestamps are in UTC
-- Soft deletes preserve data integrity
-- JWT tokens expire after 24 hours
-- Pagination defaults: page=0, size=10
-- Role-based access control is enforced on protected endpoints
-
-## 👨‍💻 Author
-
-Built with ❤️ for AutoTrace Pro
 
 ---
 
-**Last Updated**: January 2024
-**Version**: 1.0.0
+## 🛡️ Control de Errores y Validaciones de Entrada
+
+La API implementa un `@ControllerAdvice` para asegurar que todas las respuestas fallidas tengan la misma estructura corporativa.
+
+### Ejemplo de Error de Validación (400 Bad Request)
+Si intentas registrar un vehículo con un VIN incorrecto (menor a 17 caracteres) o campos vacíos:
+
+```json
+{
+  "timestamp": "2026-07-20T22:05:10",
+  "status": 400,
+  "error": "Validation Error",
+  "message": "Los datos proporcionados no cumplen con los requisitos de validación.",
+  "path": "/api/vehicles",
+  "validationErrors": {
+    "vin": "El VIN debe tener exactamente 17 caracteres alfanuméricos.",
+    "brand": "La marca del vehículo no puede estar vacía."
+  }
+}
+```
+
+---
+
+## 🚀 Guía de Inicio y Despliegue Local
+
+### Prerrequisitos
+*   **Java Development Kit (JDK)** versión 17 o superior.
+*   **PostgreSQL** (local o en Docker).
+*   **Gradle** (se incluye el Gradle Wrapper en el proyecto).
+
+### 1. Configuración de Base de Datos y Docker Compose
+El proyecto incluye soporte para Docker Compose en el perfil de desarrollo, lo que facilita levantar PostgreSQL de inmediato:
+
+```bash
+# Iniciar contenedor de base de datos
+docker-compose up -d
+```
+
+Si prefieres usar una base de datos local, asegúrate de crear la base de datos `devdb` y configurar tu archivo `.env` en la raíz de `surcar/main` o modificar las propiedades en `src/main/resources/application.properties`:
+
+```properties
+spring.datasource.url=jdbc:postgresql://localhost:5432/devdb
+spring.datasource.username=devuser
+spring.datasource.password=devpass
+spring.jpa.hibernate.ddl-auto=update
+```
+
+### 2. Configuración de Cloudinary (Imágenes)
+Añade las siguientes variables de entorno para habilitar la carga de fotos de vehículos en la nube:
+```env
+CLOUDINARY_URL=cloudinary://<API_KEY>:<API_SECRET>@<CLOUD_NAME>
+JWT_SECRET=tu_clave_secreta_super_segura_de_mas_de_256_bits
+```
+
+### 3. Compilar y Ejecutar el Servidor
+
+Usa los scripts incluidos para compilar y ejecutar el proyecto:
+
+```bash
+# Otorgar permisos de ejecución (en Linux/macOS)
+chmod +x gradlew
+
+# Compilar el proyecto libre de tests
+./gradlew build -x test
+
+# Ejecutar el servidor en modo desarrollo
+./gradlew bootRun
+```
+
+Una vez completado el inicio, la API estará disponible en **`http://localhost:8080/api`**.
+
+---
+
+## 🧪 Ejecución de Pruebas Unitarias y de Integración
+
+El backend cuenta con pruebas automatizadas usando JUnit 5, Mockito y Spring Security Test:
+
+```bash
+# Ejecutar toda la suite de pruebas
+./gradlew test
+```
+
+Los reportes de las pruebas se generarán automáticamente en `build/reports/tests/test/index.html`.
+
+---
+
+## 👨‍💻 Contribución y Autoría
+
+Desarrollado y mantenido con ❤️ por el equipo de **AutoTrace Pro / Surcar**.  
+Para consultas de soporte técnico o reporte de fallos, por favor contactar al administrador del sistema.
