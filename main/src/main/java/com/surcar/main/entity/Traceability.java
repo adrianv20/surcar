@@ -23,7 +23,7 @@ import java.time.LocalDateTime;
 public class Traceability extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "vehicle_id", nullable = false)
+    @JoinColumn(name = "vehicle_id")
     private Vehicle vehicle;
 
     @Enumerated(EnumType.STRING)

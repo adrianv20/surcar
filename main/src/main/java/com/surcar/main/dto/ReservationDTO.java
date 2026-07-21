@@ -25,6 +25,9 @@ public class ReservationDTO {
     @NotNull(message = "Client ID is required")
     private UUID clientId;
 
+    private VehicleSummaryDTO vehicleSummary;
+    private ClientSummaryDTO clientSummary;
+
     private LocalDateTime reservationDate;
 
     @NotNull(message = "Expiration date is required")

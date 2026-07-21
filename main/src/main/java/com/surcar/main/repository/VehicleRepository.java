@@ -24,8 +24,20 @@ public interface VehicleRepository extends JpaRepository<Vehicle, UUID> {
             @Param("status") Vehicle.VehicleStatus status,
             Pageable pageable);
 
-    @Query("SELECT v FROM Vehicle v WHERE v.deleted = false")
-    Page<Vehicle> findAllNotDeleted(Pageable pageable);
+    @Query("""
+            SELECT v FROM Vehicle v
+            WHERE v.deleted = false
+              AND (
+                LOWER(v.brand) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(v.model) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(v.plate) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(v.vin) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(v.color) LIKE LOWER(CONCAT('%', :search, '%'))
+              )
+        """)
+    Page<Vehicle> findAllNotDeleted(
+            Pageable pageable,
+            @Param("search") String search);
 
     List<Vehicle> findByBrandAndModelAndDeletedFalse(String brand, String model);
 }

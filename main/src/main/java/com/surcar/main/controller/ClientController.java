@@ -23,7 +23,7 @@ public class ClientController {
     private final ClientService clientService;
 
     @PostMapping
-    @PreAuthorize("hasRole('SELLER')")
+    @PreAuthorize("hasAnyRole('SELLER', 'MANAGER', 'ADMIN')")
     public ResponseEntity<ClientDTO> createClient(@Valid @RequestBody ClientDTO clientDTO) {
         ClientDTO created = clientService.createClient(clientDTO);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
@@ -34,9 +34,10 @@ public class ClientController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "createdAt") String sortBy,
-            @RequestParam(defaultValue = "DESC") Sort.Direction direction) {
+            @RequestParam(defaultValue = "DESC") Sort.Direction direction,
+            @RequestParam(defaultValue = "") String search) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
-        Page<ClientDTO> clients = clientService.getAllClients(pageable);
+        Page<ClientDTO> clients = clientService.getAllClients(pageable, search);
         return ResponseEntity.ok(clients);
     }
 
@@ -47,7 +48,7 @@ public class ClientController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('SELLER', 'MANAGER', 'ADMIN')")
     public ResponseEntity<ClientDTO> updateClient(
             @PathVariable UUID id,
             @Valid @RequestBody ClientDTO clientDTO) {
@@ -56,7 +57,7 @@ public class ClientController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
     public ResponseEntity<Void> deleteClient(@PathVariable UUID id) {
         clientService.deleteClient(id);
         return ResponseEntity.noContent().build();

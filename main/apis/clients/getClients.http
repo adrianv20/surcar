@@ -1,0 +1,5 @@
+@token=eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiJhZG1pbkBzdXJjYXIuY29tIiwiZW1haWwiOiJhZG1pbkBzdXJjYXIuY29tIiwiZnVsbE5hbWUiOiJBZG1pbiBCb3NzIiwicm9sZSI6IkFETUlOIiwiaWF0IjoxNzgwODA2MDI5LCJleHAiOjE3ODA4OTI0Mjl9.97kskcTx7JpfuZVoralcepQRud0B5WmUD8juZGScglXi0KZTSojIrz7NRSyVExmR
+
+GET http://localhost:8080/api/clients?page=1&size=10&sortBy=createdAt&direction=DESC&search=laura
+Authorization: Bearer {{token}}
+Content-Type: application/json

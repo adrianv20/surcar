@@ -1,0 +1,4 @@
+@token=eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiJhZG1pbkBzdXJjYXIuY29tIiwiZW1haWwiOiJhZG1pbkBzdXJjYXIuY29tIiwiZnVsbE5hbWUiOiJBZG1pbiBCb3NzIiwicm9sZSI6IkFETUlOIiwiaWF0IjoxNzgwNzIxNDI4LCJleHAiOjE3ODA4MDc4Mjh9.nVlJGYX08LY0NE799EccPz-Yo9G_9l-ivUr3PvpGZIRZUwFL1qMHTC-fAvt7lCrW
+
+GET http://localhost:8080/api/auth/me
+Authorization: Bearer {{token}}

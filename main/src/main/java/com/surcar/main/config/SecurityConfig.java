@@ -61,14 +61,15 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/auth/**").permitAll()
                         .requestMatchers("/health/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/vehicles/**").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/vehicles/**").hasAnyRole("SELLER", "ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/vehicles/**").hasAnyRole("MANAGER", "ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/vehicles/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/vehicles/**").permitAll()
+                        .requestMatchers("/vehicles/**").authenticated()
                         .requestMatchers("/clients/**").authenticated()
                         .requestMatchers("/sales/**").authenticated()
                         .requestMatchers("/reservations/**").authenticated()
                         .requestMatchers("/traceability/**").authenticated()
+                        .requestMatchers("/users/**").authenticated()
+                        .requestMatchers("/notifications/**").authenticated()
+                        .requestMatchers("/settings/**").authenticated()
                         .requestMatchers("/dashboard/**").hasAnyRole("MANAGER", "ADMIN")
                         .anyRequest().authenticated());
 

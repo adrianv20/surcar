@@ -27,6 +27,10 @@ public class TraceabilityDTO {
 
     private UUID userId;
 
+    private String userEmail;
+
+    private String userFullName;
+
     private String metadata;
 
     private LocalDateTime createdAt;

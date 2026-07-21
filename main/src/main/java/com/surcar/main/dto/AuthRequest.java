@@ -14,11 +14,11 @@ import lombok.NoArgsConstructor;
 @Builder
 public class AuthRequest {
 
-    @NotBlank(message = "Email is required")
-    @Email(message = "Email should be valid")
+    @NotBlank(message = "El Correo es requerido")
+    @Email(message = "El Email debe ser válido")
     private String email;
 
-    @NotBlank(message = "Password is required")
-    @Size(min = 6, message = "Password must be at least 6 characters")
+    @NotBlank(message = "La Contraseña es requerida")
+    @Size(min = 6, message = "La Contraseña debe tener al menos 6 caracteres")
     private String password;
 }

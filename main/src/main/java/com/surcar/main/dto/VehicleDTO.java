@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @Data
@@ -57,6 +58,8 @@ public class VehicleDTO {
     private Vehicle.VehicleStatus status;
 
     private String imageUrl;
+
+    private List<String> imageUrls;
 
     private String thumbnailUrl;
 

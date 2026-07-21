@@ -1,6 +1,10 @@
 package com.surcar.main.service;
 
+import com.surcar.main.dto.ClientDTO;
+import com.surcar.main.dto.ClientSummaryDTO;
 import com.surcar.main.dto.ReservationDTO;
+import com.surcar.main.dto.VehicleDTO;
+import com.surcar.main.dto.VehicleSummaryDTO;
 import com.surcar.main.entity.*;
 import com.surcar.main.exception.ResourceNotFoundException;
 import com.surcar.main.exception.ValidationException;
@@ -8,9 +12,13 @@ import com.surcar.main.repository.*;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -22,6 +30,8 @@ public class ReservationService {
     private final VehicleRepository vehicleRepository;
     private final ClientRepository clientRepository;
     private final TraceabilityRepository traceabilityRepository;
+    private final UserRepository userRepository;
+    private final SystemSettingService systemSettingService;
 
     @Transactional
     public ReservationDTO createReservation(ReservationDTO reservationDTO) {
@@ -43,12 +53,25 @@ public class ReservationService {
             throw new ValidationException("Expiration date must be in the future");
         }
 
+        // Calculate dynamic reservation fee percentage
+        BigDecimal amount = reservationDTO.getAmount();
+        if (amount == null) {
+            BigDecimal percentage = new BigDecimal("0.05"); // Default 5%
+            try {
+                String pctStr = systemSettingService.getSettingValue("reservation_fee_percentage", "5");
+                percentage = new BigDecimal(pctStr).divide(new BigDecimal("100"));
+            } catch (Exception e) {
+                // Keep default
+            }
+            amount = vehicle.getPrice().multiply(percentage);
+        }
+
         Reservation reservation = Reservation.builder()
                 .vehicle(vehicle)
                 .client(client)
                 .reservationDate(LocalDateTime.now())
                 .expirationDate(reservationDTO.getExpirationDate())
-                .amount(reservationDTO.getAmount())
+                .amount(amount)
                 .status(Reservation.ReservationStatus.ACTIVE)
                 .notes(reservationDTO.getNotes())
                 .build();
@@ -61,8 +84,13 @@ public class ReservationService {
         vehicleRepository.save(vehicle);
 
         // Create traceability event
-        createTraceabilityEvent(vehicle, Traceability.EventType.RESERVED,
-                "Vehicle reserved by client: " + client.getFullName());
+        String noteStr = reservation.getNotes() != null && !reservation.getNotes().isEmpty()
+                ? " (Notas: " + reservation.getNotes() + ")"
+                : "";
+        String desc = String.format("Vehículo reservado para el cliente: %s (DNI: %s)%s. Fecha de expiración: %s",
+                client.getFullName(), client.getDni(), noteStr,
+                reservation.getExpirationDate().toString());
+        createTraceabilityEvent(vehicle, Traceability.EventType.RESERVED, desc);
 
         return mapToDTO(savedReservation);
     }
@@ -106,16 +134,29 @@ public class ReservationService {
         vehicleRepository.save(vehicle);
 
         // Create traceability event
-        createTraceabilityEvent(vehicle, Traceability.EventType.CANCELLED,
-                "Reservation cancelled");
+        Client client = reservation.getClient();
+        String desc = String.format("Reserva cancelada para el cliente: %s (DNI: %s). El vehículo vuelve a estar disponible.",
+                client.getFullName(), client.getDni());
+        createTraceabilityEvent(vehicle, Traceability.EventType.CANCELLED, desc);
+    }
+
+    private User getCurrentUser() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken)) {
+            String email = auth.getName();
+            return userRepository.findByEmail(email).orElse(null);
+        }
+        return null;
     }
 
     private void createTraceabilityEvent(Vehicle vehicle, Traceability.EventType eventType, String description) {
+        User currentUser = getCurrentUser();
         Traceability traceability = Traceability.builder()
                 .vehicle(vehicle)
                 .eventType(eventType)
                 .description(description)
                 .eventDate(LocalDateTime.now())
+                .user(currentUser)
                 .build();
 
         traceabilityRepository.save(traceability);
@@ -126,6 +167,14 @@ public class ReservationService {
                 .id(reservation.getId())
                 .vehicleId(reservation.getVehicle().getId())
                 .clientId(reservation.getClient().getId())
+                .vehicleSummary(VehicleSummaryDTO.builder().id(reservation.getVehicle().getId())
+                        .model(reservation.getVehicle().getModel())
+                        .vin(reservation.getVehicle().getVin())
+                        .build())
+                .clientSummary(ClientSummaryDTO.builder().id(reservation.getClient().getId())
+                        .fullName(reservation.getClient().getFullName())
+                        .email(reservation.getClient().getEmail())
+                        .build())
                 .reservationDate(reservation.getReservationDate())
                 .expirationDate(reservation.getExpirationDate())
                 .amount(reservation.getAmount())

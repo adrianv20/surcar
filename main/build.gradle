@@ -30,6 +30,9 @@ dependencies {
 	
 	// Database
 	runtimeOnly 'org.postgresql:postgresql'
+
+	// Cloudinary
+	implementation 'com.cloudinary:cloudinary-http44:1.38.0'
 	
 	// Lombok
 	compileOnly 'org.projectlombok:lombok'
@@ -41,9 +44,10 @@ dependencies {
 	
 	// Testing
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
-	testImplementation 'org.springframework.boot:spring-boot-test-autoconfigure'
+	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 	testImplementation 'org.springframework.security:spring-security-test'
 	testImplementation 'com.fasterxml.jackson.core:jackson-databind'
+	testImplementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
 	testCompileOnly 'org.projectlombok:lombok'
 	testAnnotationProcessor 'org.projectlombok:lombok'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

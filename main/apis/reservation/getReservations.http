@@ -1,0 +1,4 @@
+@token=eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiJhZG1pbkBzdXJjYXIuY29tIiwiZW1haWwiOiJhZG1pbkBzdXJjYXIuY29tIiwiZnVsbE5hbWUiOiJBZG1pbiBCb3NzIiwicm9sZSI6IkFETUlOIiwiaWF0IjoxNzgxODA0MDcyLCJleHAiOjE3ODE4OTA0NzJ9.4tX2_qsrCvh922Azvxny-zWNiqUNLVRb6FfLXyKtoejyjCx1nu3oKiyeU2gd1pS3
+GET http://localhost:8080/api/reservations
+content-type: application/json
+Authorization: Bearer {{token}}

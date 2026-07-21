@@ -8,6 +8,9 @@ import com.surcar.main.repository.*;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,8 +63,13 @@ public class SaleService {
         vehicleRepository.save(vehicle);
 
         // Create traceability event
-        createTraceabilityEvent(vehicle, Traceability.EventType.SOLD,
-                "Vehicle sold to: " + client.getFullName() + " | Payment method: " + saleDTO.getPaymentMethod());
+        String noteStr = sale.getNotes() != null && !sale.getNotes().isEmpty()
+                ? " (Notas: " + sale.getNotes() + ")"
+                : "";
+        String desc = String.format("Vehículo vendido al cliente: %s (DNI: %s) por un monto de %,.2f COP%s. Método de pago: %s. Asesor comercial: %s.",
+                client.getFullName(), client.getDni(), sale.getAmount(), noteStr,
+                sale.getPaymentMethod().name(), seller.getFullName());
+        createTraceabilityEvent(vehicle, Traceability.EventType.SOLD, desc);
 
         return mapToDTO(savedSale);
     }
@@ -96,15 +104,44 @@ public class SaleService {
         return mapToDTO(sale);
     }
 
+    private User getCurrentUser() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken)) {
+            String email = auth.getName();
+            return userRepository.findByEmail(email).orElse(null);
+        }
+        return null;
+    }
+
     private void createTraceabilityEvent(Vehicle vehicle, Traceability.EventType eventType, String description) {
+        User currentUser = getCurrentUser();
         Traceability traceability = Traceability.builder()
                 .vehicle(vehicle)
                 .eventType(eventType)
                 .description(description)
                 .eventDate(LocalDateTime.now())
+                .user(currentUser)
                 .build();
 
         traceabilityRepository.save(traceability);
+    }
+
+    @Transactional
+    public void deleteSale(UUID id) {
+        Sale sale = saleRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Sale not found with id: " + id));
+        sale.setDeleted(true);
+        saleRepository.save(sale);
+
+        // Revert vehicle status back to AVAILABLE
+        Vehicle vehicle = sale.getVehicle();
+        vehicle.setStatus(Vehicle.VehicleStatus.AVAILABLE);
+        vehicleRepository.save(vehicle);
+
+        // Create traceability event
+        String desc = String.format("Venta eliminada (anulada). Venta original para el cliente %s (DNI: %s) por un monto de %,.2f COP fue cancelada. El vehículo vuelve a estar disponible.",
+                sale.getClient().getFullName(), sale.getClient().getDni(), sale.getAmount());
+        createTraceabilityEvent(vehicle, Traceability.EventType.CANCELLED, desc);
     }
 
     private SaleDTO mapToDTO(Sale sale) {

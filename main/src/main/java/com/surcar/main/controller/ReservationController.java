@@ -23,7 +23,7 @@ public class ReservationController {
     private final ReservationService reservationService;
 
     @PostMapping
-    @PreAuthorize("hasRole('SELLER')")
+    @PreAuthorize("hasAnyRole('SELLER', 'MANAGER', 'ADMIN')")
     public ResponseEntity<ReservationDTO> createReservation(@Valid @RequestBody ReservationDTO reservationDTO) {
         ReservationDTO created = reservationService.createReservation(reservationDTO);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
@@ -57,7 +57,7 @@ public class ReservationController {
     }
 
     @DeleteMapping("/{id}/cancel")
-    @PreAuthorize("hasRole('SELLER')")
+    @PreAuthorize("hasAnyRole('SELLER', 'MANAGER', 'ADMIN')")
     public ResponseEntity<Void> cancelReservation(@PathVariable UUID id) {
         reservationService.cancelReservation(id);
         return ResponseEntity.noContent().build();

@@ -1,0 +1,6 @@
+@token=eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiJhZG1pbkBzdXJjYXIuY29tIiwiZW1haWwiOiJhZG1pbkBzdXJjYXIuY29tIiwiZnVsbE5hbWUiOiJBZG1pbiBCb3NzIiwicm9sZSI6IkFETUlOIiwiaWF0IjoxNzgxODA0MDcyLCJleHAiOjE3ODE4OTA0NzJ9.4tX2_qsrCvh922Azvxny-zWNiqUNLVRb6FfLXyKtoejyjCx1nu3oKiyeU2gd1pS3
+@vehicleId=72b4e9f6-7c5d-450c-9ec6-8bdcf347e687
+GET http://localhost:8080/api/traceability/vehicle/{{vehicleId}}
+content-type: application/json
+Authorization: Bearer {{token}}
+

@@ -8,6 +8,8 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "vehicles", indexes = {
@@ -57,6 +59,12 @@ public class Vehicle extends BaseEntity {
 
     @Column(name = "image_url")
     private String imageUrl;
+
+    @ElementCollection
+    @CollectionTable(name = "vehicle_images", joinColumns = @JoinColumn(name = "vehicle_id"))
+    @Column(name = "image_url", nullable = false)
+    @Builder.Default
+    private List<String> imageUrls = new ArrayList<>();
 
     @Column(name = "thumbnail_url")
     private String thumbnailUrl;

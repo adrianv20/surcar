@@ -23,7 +23,7 @@ public class SaleController {
     private final SaleService saleService;
 
     @PostMapping
-    @PreAuthorize("hasRole('SELLER')")
+    @PreAuthorize("hasAnyRole('SELLER', 'MANAGER', 'ADMIN')")
     public ResponseEntity<SaleDTO> createSale(@Valid @RequestBody SaleDTO saleDTO) {
         SaleDTO created = saleService.createSale(saleDTO);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
@@ -64,5 +64,12 @@ public class SaleController {
     public ResponseEntity<SaleDTO> getSaleById(@PathVariable UUID id) {
         SaleDTO sale = saleService.getSaleById(id);
         return ResponseEntity.ok(sale);
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    public ResponseEntity<Void> deleteSale(@PathVariable UUID id) {
+        saleService.deleteSale(id);
+        return ResponseEntity.noContent().build();
     }
 }

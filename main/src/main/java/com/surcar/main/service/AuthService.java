@@ -2,6 +2,7 @@ package com.surcar.main.service;
 
 import com.surcar.main.dto.AuthRequest;
 import com.surcar.main.dto.AuthResponse;
+import com.surcar.main.dto.UserDTO;
 import com.surcar.main.dto.UserRegistrationRequest;
 import com.surcar.main.entity.User;
 import com.surcar.main.exception.ValidationException;
@@ -25,6 +26,7 @@ public class AuthService {
 
         @Transactional
         public AuthResponse login(AuthRequest authRequest) {
+                System.out.println("Attempting login for email: " + authRequest.getEmail());
                 var authentication = authenticationManager.authenticate(
                                 new UsernamePasswordAuthenticationToken(
                                                 authRequest.getEmail(),
@@ -32,7 +34,7 @@ public class AuthService {
 
                 String token = tokenProvider.generateToken(authentication);
                 var user = userRepository.findByEmailAndDeletedFalse(authRequest.getEmail())
-                                .orElseThrow(() -> new ValidationException("User not found"));
+                                .orElseThrow(() -> new ValidationException("Usuario no encontrado"));
 
                 return AuthResponse.builder()
                                 .token(token)
@@ -74,4 +76,18 @@ public class AuthService {
                                 .role(newUser.getRole().name())
                                 .build();
         }
+
+        @Transactional
+        public UserDTO getCurrentUser(String token) {
+
+                String email = tokenProvider.getEmailFromToken(token);
+                var user = userRepository.findByEmailAndDeletedFalse(email)
+                                .orElseThrow(() -> new ValidationException("Usuario no encontrado"));
+                return UserDTO.builder()
+                                .email(user.getEmail())
+                                .fullName(user.getFullName())
+                                .role(user.getRole())
+                                .build();
+        }
+
 }
